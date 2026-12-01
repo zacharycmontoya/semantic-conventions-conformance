@@ -190,6 +190,9 @@ jobs:
         run: |
           dotnet build http-dotnet-conformance.slnx
           dotnet test --solution http-dotnet-conformance.slnx --no-build
+          # Compile the same applications with their OTel SDK references
+          # disabled; profiler injection is only needed for measured runs.
+          dotnet build http-dotnet-conformance.slnx -p:ConformanceInstrumentation=datadog
 
       - name: Set up PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -719,7 +722,11 @@ jobs:
           set -euo pipefail
           mapfile -t roots <<< "$SCENARIO_ROOTS"
           # Write before reading: a failed find must not silently skip a shard.
+          # Datadog variants are opt-in prototypes requiring a supplied tracer
+          # build with experimental OTLP support. Compile both modes above,
+          # but keep automated measurement on OTel.
           find "${roots[@]}" -name .venv -prune -o \
+            -path 'scenarios/http/dotnet/*/dd-trace-dotnet' -prune -o \
             -name conformance.yaml -exec dirname {} \; \
             | sort > "$RUNNER_TEMP/scenario-directories"
           mapfile -t directories < "$RUNNER_TEMP/scenario-directories"

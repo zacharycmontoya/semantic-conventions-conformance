@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using OpenTelemetry.Conformance.Http.AspNetCore;
+#if !DD_TRACE_DOTNET
 using OpenTelemetry.Conformance.Scenario;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -13,5 +14,6 @@ using var sdk = ScenarioSdk.Initialize(
     // AddAspNetCoreInstrumentation() would report Kestrel, routing and memory-pool metrics too:
     // it instruments ASP.NET Core, not HTTP. The hosting meter carries the HTTP server metrics.
     metrics => metrics.AddMeter("Microsoft.AspNetCore.Hosting"));
+#endif
 
 await AspNetCoreServerScenario.RunAsync().ConfigureAwait(false);

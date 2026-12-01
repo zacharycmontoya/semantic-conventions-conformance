@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using OpenTelemetry.Conformance.Http.SystemNetHttp;
+#if !DD_TRACE_DOTNET
 using OpenTelemetry.Conformance.Scenario;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -11,5 +12,6 @@ using OpenTelemetry.Trace;
 using var sdk = ScenarioSdk.Initialize(
     tracing => tracing.AddHttpClientInstrumentation(),
     metrics => metrics.AddHttpClientInstrumentation());
+#endif
 
 await HttpClientScenario.RunAsync().ConfigureAwait(false);

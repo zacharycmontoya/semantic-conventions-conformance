@@ -1,0 +1,33 @@
+# Copyright The OpenTelemetry Authors
+# SPDX-License-Identifier: Apache-2.0
+
+groups:
+  - id: registry.datadog.span
+    type: attribute_group
+    brief: Datadog sampling metadata carried on exported spans.
+    attributes:
+      - id: _dd.p.dm
+        type: string
+        stability: development
+        brief: Identifies the mechanism responsible for the Datadog sampling decision.
+        examples: ["-0"]
+      - id: _sampling_priority_v1
+        type: int
+        stability: development
+        brief: Datadog sampling priority associated with the trace.
+        examples: [1]
+
+  - id: registry.datadog.resource
+    type: attribute_group
+    brief: Resource attributes identifying the Datadog SDK export mode.
+    attributes:
+      - id: datadog.sdk.semantics
+        type: string
+        stability: development
+        brief: The semantic convention mode used by the Datadog SDK.
+        examples: ["otel", "datadog"]
+      - id: _dd.sdk.otlp_export
+        type: string
+        stability: development
+        brief: String marker indicating that the Datadog SDK exported the trace using OTLP.
+        examples: ["true"]

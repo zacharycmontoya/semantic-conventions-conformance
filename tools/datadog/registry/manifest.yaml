@@ -1,0 +1,11 @@
+# Copyright The OpenTelemetry Authors
+# SPDX-License-Identifier: Apache-2.0
+
+file_format: definition_manifest/2.0
+schema_url: https://datadoghq.com/schemas/otel-conformance/0.1.0
+description: Datadog SDK metadata alongside the upstream OpenTelemetry conventions.
+stability: development
+dependencies:
+  # Keep this dependency aligned with tools/http/runner's SEMCONV_REF.
+  - schema_url: https://opentelemetry.io/schemas/1.45.0
+    registry_path: https://github.com/open-telemetry/semantic-conventions.git@v1.45.0[model]

@@ -14,6 +14,7 @@ from otel_conformance_dotnet import (
     BUILD_MARKER,
     LayoutError,
     build_root,
+    datadog_command,
     project_file,
     publish_command,
     run_command,
@@ -154,6 +155,18 @@ class TestTheCommandLine:
         assert calls[0][:2] == ["dotnet", "publish"]
         assert calls[0][2].endswith(f"{PROJECT}.csproj")
 
+    def test_datadog_build_uses_the_existing_project(
+        self, calls: list[list[str]]
+    ) -> None:
+        assert (
+            otel_conformance_dotnet.main(
+                ["build", "--instrumentation", "dd-trace-dotnet"]
+            )
+            == 0
+        )
+        assert calls[0][2].endswith(f"{PROJECT}.csproj")
+        assert "-p:ConformanceInstrumentation=datadog" in calls[0]
+
     def test_run_starts_what_build_published(
         self, calls: list[list[str]]
     ) -> None:
@@ -168,6 +181,52 @@ class TestTheCommandLine:
         assert otel_conformance_dotnet.main(["run", "--port", "8080"]) == 0
         assert calls[0][-2:] == ["--port", "8080"]
 
+    def test_datadog_instruments_the_published_process(
+        self, calls: list[list[str]], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv(
+            "OTEL_CONFORMANCE_DD_DOTNET", "/local tracer/dd-dotnet"
+        )
+        monkeypatch.delenv("DD_DOTNET_TRACER_HOME", raising=False)
+
+        assert (
+            otel_conformance_dotnet.main(["run-datadog", "--port", "8080"])
+            == 0
+        )
+
+        assert calls[0][:4] == [
+            "/local tracer/dd-dotnet",
+            "run",
+            "--",
+            "dotnet",
+        ]
+        assert calls[0][4].endswith(f"{PROJECT}.dll")
+        assert (
+            "/artifacts/dd-trace-dotnet/scenario-runtime/"
+            in Path(calls[0][4]).as_posix()
+        )
+        assert calls[0][-2:] == ["--port", "8080"]
+
+    def test_a_missing_datadog_launcher_explains_the_override(
+        self,
+        scenario: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        monkeypatch.chdir(scenario)
+
+        def missing(command: list[str]) -> int:
+            raise FileNotFoundError(command[0])
+
+        monkeypatch.setattr(
+            otel_conformance_dotnet.subprocess, "call", missing
+        )
+        with pytest.raises(SystemExit) as error:
+            otel_conformance_dotnet.main(["run-datadog"])
+
+        assert error.value.code == 1
+        assert "OTEL_CONFORMANCE_DD_DOTNET" in capsys.readouterr().err
+
     def test_a_failed_command_is_what_the_caller_sees(
         self, scenario: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -178,3 +237,36 @@ class TestTheCommandLine:
         )
 
         assert otel_conformance_dotnet.main(["build"]) == 1
+
+
+class TestDatadogLauncher:
+    def test_a_local_tracer_home_is_passed_as_one_argument(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("OTEL_CONFORMANCE_DD_DOTNET", raising=False)
+        home = tmp_path / "local tracer" / "monitoring-home"
+        monkeypatch.setenv("DD_DOTNET_TRACER_HOME", str(home))
+
+        assert datadog_command(["dotnet", "scenario.dll"]) == [
+            "dd-dotnet",
+            "run",
+            "--tracer-home",
+            str(home),
+            "--",
+            "dotnet",
+            "scenario.dll",
+        ]
+
+    def test_an_installed_launcher_resolves_its_own_home(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("OTEL_CONFORMANCE_DD_DOTNET", raising=False)
+        monkeypatch.delenv("DD_DOTNET_TRACER_HOME", raising=False)
+
+        assert datadog_command(["dotnet", "scenario.dll"]) == [
+            "dd-dotnet",
+            "run",
+            "--",
+            "dotnet",
+            "scenario.dll",
+        ]

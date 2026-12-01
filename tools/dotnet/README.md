@@ -78,7 +78,7 @@ scenarios:
     run: otel-http-drive --serve otel-conformance-dotnet run
 ```
 
-Neither subcommand takes an argument. A scenario directory sits inside the
+The project is inferred. A scenario directory sits inside the
 project that produces it, so the project is the nearest `.csproj` at or above
 the directory the command runs in, and the build root is the nearest
 `Directory.Build.props` above that — the file that declares `PublishDir`, found
@@ -94,3 +94,17 @@ so one `conformance.yaml` runs on either. That is the only reason: .NET has no
 build daemon whose older environment a measured run could inherit. Everything
 after `run` reaches the scenario verbatim, including arguments that begin with
 `-`.
+
+`build --instrumentation dd-trace-dotnet` publishes the existing application
+with `ConformanceInstrumentation=datadog`. The application omits its
+OTel SDK initialization and package references in that mode. Shared build
+conventions isolate its restore, build and publish output under
+`artifacts/dd-trace-dotnet`. Plain `build` continues to publish the OTel mode.
+
+`run-datadog` starts that SDK-free build of the same application through
+`dd-dotnet run -- dotnet <assembly>`. Select another executable with
+`OTEL_CONFORMANCE_DD_DOTNET`, and optionally select a local tracer build with
+`DD_DOTNET_TRACER_HOME` (passed as `--tracer-home`). Both variables affect only
+`run-datadog`; `run` continues to start the ordinary OTel build. Arguments after
+`run-datadog` also reach the application verbatim. See the [HTTP prototype](../../scenarios/http/dotnet/README.md#switching-to-dd-trace-dotnet-prototype)
+for the selectable instrumentation directories and required tracer features.

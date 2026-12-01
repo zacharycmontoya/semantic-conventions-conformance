@@ -1,0 +1,11 @@
+# Copyright The OpenTelemetry Authors
+# SPDX-License-Identifier: Apache-2.0
+
+file_format: definition/2
+# Retain upstream HTTP/DNS metrics, HTTP spans and resource entities. Import
+# their referenced attributes transitively, without importing unrelated
+# experimental conventions excluded by the upstream registry.
+imports:
+  spans: ["span.http.*"]
+  metrics: ["http.*", "dns.*"]
+  entities: ["*"]

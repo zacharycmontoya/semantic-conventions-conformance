@@ -13,6 +13,10 @@
          way MSBuild found this file, so a domain collects its own output and
          the repository root stays free of any one language's. -->
     <ArtifactsPath>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), 'Directory.Build.props'))/artifacts</ArtifactsPath>
+    <!-- Keep each mode's restore, build and publish outputs separate: a
+         Datadog build must not pick up SDK packages from an earlier OTel run. -->
+    <ArtifactsPath Condition="'$(ConformanceInstrumentation)' == 'datadog'">$(ArtifactsPath)/dd-trace-dotnet</ArtifactsPath>
+    <DefineConstants Condition="'$(ConformanceInstrumentation)' == 'datadog'">$(DefineConstants);DD_TRACE_DOTNET</DefineConstants>
     <UseArtifactsOutput>true</UseArtifactsOutput>
 
     <TargetFramework>net11.0</TargetFramework>

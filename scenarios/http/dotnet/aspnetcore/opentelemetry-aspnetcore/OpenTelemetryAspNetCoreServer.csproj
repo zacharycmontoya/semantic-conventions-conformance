@@ -10,12 +10,13 @@
 
   <ItemGroup>
     <ProjectReference Include="../scenarios/AspNetCoreScenarios.csproj" />
-    <ProjectReference Include="../../../../../tools/dotnet/OpenTelemetry.Conformance.Scenario.Sdk/OpenTelemetry.Conformance.Scenario.Sdk.csproj" />
+    <ProjectReference Include="../../../../../tools/dotnet/OpenTelemetry.Conformance.Scenario.Sdk/OpenTelemetry.Conformance.Scenario.Sdk.csproj"
+                      Condition="'$(ConformanceInstrumentation)' != 'datadog'" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The instrumentation under test, and the only reason this project exists
          separately from the workload beside it. -->
-    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Condition="'$(ConformanceInstrumentation)' != 'datadog'" Include="OpenTelemetry.Instrumentation.AspNetCore" />
   </ItemGroup>
 </Project>

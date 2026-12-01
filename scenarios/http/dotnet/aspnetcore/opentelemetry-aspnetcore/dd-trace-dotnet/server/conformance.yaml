@@ -1,0 +1,30 @@
+# Copyright The OpenTelemetry Authors
+# SPDX-License-Identifier: Apache-2.0
+
+runner: http-conformance
+instrumented_library: Microsoft.AspNetCore
+instrumentation_library: dd-trace-dotnet
+otlp_protocol: http/protobuf
+
+weaver:
+  registry: ../../../../../../../tools/datadog/registry
+
+setup: otel-conformance-dotnet build --instrumentation dd-trace-dotnet
+
+# Requires a tracer build supporting OTLP export and OTel semantics. The
+# runner supplies the endpoint for each measured process; no agent is needed.
+env:
+  OTEL_TRACES_EXPORTER: otlp
+  DD_TRACE_OTEL_SEMANTICS_ENABLED: "true"
+  DD_TRACE_CLIENT_IP_ENABLED: "true"
+  DD_METRICS_OTEL_ENABLED: "true"
+  DD_METRICS_OTEL_METER_NAMES: "Microsoft.AspNetCore.Hosting"
+  DD_RUNTIME_METRICS_ENABLED: "false"
+  OTEL_TRACES_SPAN_METRICS_ENABLED: "false"
+  DD_INSTRUMENTATION_TELEMETRY_ENABLED: "false"
+  DD_REMOTE_CONFIGURATION_ENABLED: "false"
+
+scenarios:
+  server:
+    # Only the server is instrumented; the external driver remains plain.
+    run: otel-http-drive --serve otel-conformance-dotnet run-datadog
